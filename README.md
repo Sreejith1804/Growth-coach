@@ -73,4 +73,6 @@ High-level steps on EC2:
 3. Create `/opt/growth-coach/backend/.env` with `DATABASE_URL=postgresql+psycopg://coach:STRONG_PASSWORD@localhost/coach`, a 32+ char `JWT_SECRET`, and API keys.
 4. Run `alembic upgrade head` inside `/opt/growth-coach/backend`.
 5. Install `deploy/growth-coach.service` and `deploy/Caddyfile`, then start both services (`systemctl enable --now growth-coach caddy`).
-6. Add `0 2 * * * /opt/growth-coach/deploy/backup_postgres.sh` to crontab for daily backups.
+6. Add daily PostgreSQL backups and morning news pre-fetch (06:30 IST = 01:00 UTC) to crontab:
+   - `0 2 * * * /opt/growth-coach/deploy/backup_postgres.sh`
+   - `0 1 * * * cd /opt/growth-coach/backend && .venv/bin/python -m app.jobs.fetch_news >> /var/log/coach-news.log 2>&1`

@@ -80,3 +80,34 @@ export function addNotificationTapListener(onNavigate: (screen: string) => void)
     if (typeof screen === 'string') onNavigate(screen);
   });
 }
+
+const TIMER_REMINDER_KEY = 'active-timer-hourly-reminder';
+
+export async function scheduleHourlyTimerReminder(activityName: string): Promise<void> {
+  try {
+    await Notifications.cancelScheduledNotificationAsync(TIMER_REMINDER_KEY);
+    await Notifications.scheduleNotificationAsync({
+      identifier: TIMER_REMINDER_KEY,
+      content: {
+        title: `Timer still running: ${activityName}`,
+        body: 'Check in or stop your timer if you finished.',
+        data: { screen: 'timer' },
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+        seconds: 3600,
+        repeats: true,
+      },
+    });
+  } catch {
+    // Ignore when notification permission hasn't been granted yet.
+  }
+}
+
+export async function cancelHourlyTimerReminder(): Promise<void> {
+  try {
+    await Notifications.cancelScheduledNotificationAsync(TIMER_REMINDER_KEY);
+  } catch {
+    // Ignore
+  }
+}

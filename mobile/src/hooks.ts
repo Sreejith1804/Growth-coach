@@ -11,6 +11,22 @@ export const formatIstTime = (iso: string) =>
     new Date(iso),
   );
 
+export const formatIst24h = (iso: string) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }).format(
+    new Date(iso),
+  );
+
+/** Converts IST YYYY-MM-DD + HH:MM into an ISO UTC timestamp string, or null if invalid. */
+export function istTimeToUtcIso(dayIst: string, hhmm: string): string | null {
+  const m = /^(\d{2}):(\d{2})$/.exec(hhmm.trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h > 23 || min > 59) return null;
+  const dt = new Date(`${dayIst}T${m[1]}:${m[2]}:00+05:30`);
+  return Number.isNaN(dt.getTime()) ? null : dt.toISOString();
+}
+
 export const formatIstDate = (iso: string) =>
   new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' }).format(
     new Date(iso),

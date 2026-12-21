@@ -83,6 +83,7 @@ export type NewsItem = {
   saved: boolean;
   read: boolean;
 };
+export type NewsSource = { id: number; name: string; feed_url: string; category: string; enabled: boolean };
 export type Briefing = { id: number; day: string; generated_text: string; used_fallback: boolean; items: NewsItem[] };
 export type WeeklyReview = {
   id: number;

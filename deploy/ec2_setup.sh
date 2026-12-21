@@ -19,4 +19,5 @@ echo "1) Edit /opt/growth-coach/backend/.env with DATABASE_URL=postgresql+psycop
 echo "2) Run: alembic upgrade head"
 echo "3) Copy deploy/growth-coach.service to /etc/systemd/system/ and run: sudo systemctl enable --now growth-coach"
 echo "4) Edit /etc/caddy/Caddyfile from deploy/Caddyfile and run: sudo systemctl reload caddy"
-echo "5) Install daily backup cron: (crontab -l 2>/dev/null; echo '0 2 * * * /opt/growth-coach/deploy/backup_postgres.sh') | crontab -"
+echo "5) Install daily backup & morning news cron:"
+echo "   (crontab -l 2>/dev/null; echo '0 2 * * * /opt/growth-coach/deploy/backup_postgres.sh'; echo '0 1 * * * cd /opt/growth-coach/backend && .venv/bin/python -m app.jobs.fetch_news >> /var/log/coach-news.log 2>&1') | crontab -"

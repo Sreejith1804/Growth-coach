@@ -68,6 +68,21 @@ def test_news_dedup_cache_and_fallback(monkeypatch):
     assert len(b2["items"]) == 3
 
 
+def test_scheduled_news_job(monkeypatch):
+    _, h = register()
+
+    class FakeFetcher:
+        def fetch(self, url, source, category):
+            return news_svc.parse_feed_xml(SAMPLE_RSS_A, source, category)
+
+    monkeypatch.setattr(news_svc, "get_fetcher", FakeFetcher)
+    from app.jobs.fetch_news import run_daily_news_fetch
+
+    assert run_daily_news_fetch() == 1
+    b = client.get(f"{API}/news/briefing", headers=h).json()
+    assert len(b["items"]) == 2
+
+
 def test_weekly_review_grounded_in_stats(monkeypatch):
     _, h = register()
     empty_rev = client.get(f"{API}/weekly/review?week_start=2026-12-14", headers=h).json()

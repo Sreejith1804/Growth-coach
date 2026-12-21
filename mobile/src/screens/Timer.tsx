@@ -3,7 +3,8 @@ import { Alert, View } from 'react-native';
 import { Button, Chip, HelperText, IconButton, Text } from 'react-native-paper';
 import { Activity, api, FocusSummary, Session, WeeklyTime } from '../api';
 import { BarChart, Card, ChipPicker, EmptyState, PrimaryButton, ScreenContainer, SecondaryButton, Status, TextField } from '../components';
-import { clock, formatIstTime, today, useElapsed, useLoad } from '../hooks';
+import { clock, formatIst24h, formatIstTime, istTimeToUtcIso, today, useElapsed, useLoad } from '../hooks';
+import { cancelHourlyTimerReminder, scheduleHourlyTimerReminder } from '../notifications';
 import { space, theme } from '../theme';
 
 const load = async () => {
@@ -30,8 +31,11 @@ export default function Timer() {
   const [rating, setRating] = useState<'focused' | 'partly_focused' | 'distracted'>('focused');
   const [reason, setReason] = useState('');
 
-  // Inline session note edit
+  // Inline full session editor (activity, start/end HH:MM IST, note)
   const [editingSessionId, setEditingSessionId] = useState<number | null>(null);
+  const [editActId, setEditActId] = useState<number | null>(null);
+  const [editStart, setEditStart] = useState('');
+  const [editEnd, setEditEnd] = useState('');
   const [editNote, setEditNote] = useState('');
 
   const running = data?.cur.session ?? null;
@@ -163,6 +167,7 @@ export default function Timer() {
                         const res = await api<{ session: Session; message: string | null }>('POST', '/time/stop', {
                           note: note.trim() || null,
                         });
+                        await cancelHourlyTimerReminder();
                         setNote('');
                         setBanner(res.message || '');
                         setPendingCheckSession(res.session);
@@ -176,10 +181,11 @@ export default function Timer() {
                       disabled={state.loading}
                       onPress={() =>
                         run(async () => {
-                          const res = await api<{ message: string | null }>('POST', '/time/start', {
+                          const res = await api<{ session: Session; message: string | null }>('POST', '/time/start', {
                             activity_id: effectiveActId,
                             note: note.trim() || null,
                           });
+                          await scheduleHourlyTimerReminder(res.session.activity);
                           setNote('');
                           setBanner(res.message || '');
                         })
@@ -195,10 +201,11 @@ export default function Timer() {
                   disabled={state.loading || !effectiveActId}
                   onPress={() =>
                     run(async () => {
-                      const res = await api<{ message: string | null }>('POST', '/time/start', {
+                      const res = await api<{ session: Session; message: string | null }>('POST', '/time/start', {
                         activity_id: effectiveActId,
                         note: note.trim() || null,
                       });
+                      await scheduleHourlyTimerReminder(res.session.activity);
                       setNote('');
                       setBanner(res.message || '');
                     })
@@ -267,6 +274,9 @@ export default function Timer() {
                             size={18}
                             onPress={() => {
                               setEditingSessionId(s.id);
+                              setEditActId(s.activity_id);
+                              setEditStart(formatIst24h(s.started_at));
+                              setEditEnd(s.ended_at ? formatIst24h(s.ended_at) : '');
                               setEditNote(s.note ?? '');
                             }}
                           />
@@ -283,19 +293,43 @@ export default function Timer() {
                         </View>
                       </View>
                       {editingSessionId === s.id && (
-                        <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center', marginTop: 4 }}>
-                          <TextField style={{ flex: 1 }} label="Edit note" value={editNote} onChangeText={setEditNote} />
-                          <Button
-                            mode="contained"
-                            onPress={() =>
-                              run(async () => {
-                                await api('PATCH', `/time/sessions/${s.id}`, { note: editNote });
-                                setEditingSessionId(null);
-                              })
-                            }
-                          >
-                            Save
-                          </Button>
+                        <View style={{ gap: space.s, marginTop: 6 }}>
+                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                            {data.activities.map(a => (
+                              <Chip key={a.id} compact selected={editActId === a.id} onPress={() => setEditActId(a.id)}>
+                                {a.name}
+                              </Chip>
+                            ))}
+                          </View>
+                          <View style={{ flexDirection: 'row', gap: space.s }}>
+                            <TextField style={{ flex: 1 }} label="Start (HH:MM IST)" value={editStart} onChangeText={setEditStart} />
+                            {s.ended_at && (
+                              <TextField style={{ flex: 1 }} label="End (HH:MM IST)" value={editEnd} onChangeText={setEditEnd} />
+                            )}
+                          </View>
+                          <TextField label="Edit note" value={editNote} onChangeText={setEditNote} />
+                          <View style={{ flexDirection: 'row', gap: space.s }}>
+                            <PrimaryButton
+                              style={{ flex: 1 }}
+                              onPress={() =>
+                                run(async () => {
+                                  const payload: Record<string, unknown> = { note: editNote };
+                                  if (editActId) payload.activity_id = editActId;
+                                  const sIso = istTimeToUtcIso(s.day_ist, editStart);
+                                  if (sIso) payload.started_at = sIso;
+                                  if (s.ended_at && editEnd.trim()) {
+                                    const eIso = istTimeToUtcIso(s.day_ist, editEnd);
+                                    if (eIso) payload.ended_at = eIso;
+                                  }
+                                  await api('PATCH', `/time/sessions/${s.id}`, payload);
+                                  setEditingSessionId(null);
+                                })
+                              }
+                            >
+                              Save
+                            </PrimaryButton>
+                            <SecondaryButton onPress={() => setEditingSessionId(null)}>Cancel</SecondaryButton>
+                          </View>
                         </View>
                       )}
                     </View>

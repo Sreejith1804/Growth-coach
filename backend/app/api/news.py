@@ -67,7 +67,7 @@ def _briefing_out(db: Session, b: Briefing) -> dict:
     }
 
 
-def _generate_briefing(db: Session, uid: int, target_day: date, replace: bool = False) -> Briefing:
+def generate_briefing_for_user(db: Session, uid: int, target_day: date, replace: bool = False) -> Briefing:
     ensure_user_defaults(db, uid)
     existing = db.scalar(select(Briefing).where(Briefing.user_id == uid, Briefing.day == target_day))
     if existing and not replace:
@@ -153,7 +153,7 @@ def get_briefing(
     uid: int = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    b = _generate_briefing(db, uid, day or today_ist(), replace=False)
+    b = generate_briefing_for_user(db, uid, day or today_ist(), replace=False)
     return _briefing_out(db, b)
 
 
@@ -163,7 +163,7 @@ def regenerate_briefing(
     uid: int = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    b = _generate_briefing(db, uid, day or today_ist(), replace=True)
+    b = generate_briefing_for_user(db, uid, day or today_ist(), replace=True)
     return _briefing_out(db, b)
 
 
@@ -173,7 +173,7 @@ def briefing_audio(
     uid: int = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    b = _generate_briefing(db, uid, day or today_ist(), replace=False)
+    b = generate_briefing_for_user(db, uid, day or today_ist(), replace=False)
     audio = speech.try_speak(b.generated_text)
     return {
         "text": b.generated_text,

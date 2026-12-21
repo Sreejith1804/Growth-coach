@@ -1,24 +1,24 @@
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
-import { Button, Chip, SegmentedButtons, Text } from 'react-native-paper';
-import { api, Briefing, NewsItem } from '../api';
+import { Button, Chip, SegmentedButtons, Switch, Text } from 'react-native-paper';
+import { api, Briefing, NewsItem, NewsSource } from '../api';
 import { playBase64Wav } from '../audioHelper';
 import { Card, EmptyState, PrimaryButton, ScreenContainer, SecondaryButton, Status } from '../components';
-import { today } from '../hooks';
-import { useLoad } from '../hooks';
+import { today, useLoad } from '../hooks';
 import { space, theme } from '../theme';
 
 const load = async () => {
-  const [briefing, saved] = await Promise.all([
+  const [briefing, saved, sources] = await Promise.all([
     api<Briefing>('GET', `/news/briefing?day=${today()}`),
     api<NewsItem[]>('GET', '/news/saved'),
+    api<NewsSource[]>('GET', '/news/sources'),
   ]);
-  return { briefing, saved };
+  return { briefing, saved, sources };
 };
 
 export default function News() {
   const { data, run, ...state } = useLoad(load);
-  const [tab, setTab] = useState<'today' | 'saved'>('today');
+  const [tab, setTab] = useState<'today' | 'saved' | 'sources'>('today');
   const [speaking, setSpeaking] = useState(false);
 
   const readAloud = async () => {
@@ -64,10 +64,11 @@ export default function News() {
     <ScreenContainer title="News Briefing">
       <SegmentedButtons
         value={tab}
-        onValueChange={v => setTab(v as 'today' | 'saved')}
+        onValueChange={v => setTab(v as 'today' | 'saved' | 'sources')}
         buttons={[
           { value: 'today', label: 'Today' },
           { value: 'saved', label: 'Saved' },
+          { value: 'sources', label: 'Sources' },
         ]}
       />
       <Status {...state} />
@@ -105,6 +106,32 @@ export default function News() {
         ) : (
           <Card><EmptyState message="No saved articles yet." /></Card>
         )
+      )}
+
+      {data && tab === 'sources' && (
+        <Card title="RSS Feeds">
+          {data.sources.length ? (
+            data.sources.map(src => (
+              <View
+                key={src.id}
+                style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 }}
+              >
+                <View style={{ flex: 1, paddingRight: space.s }}>
+                  <Text variant="titleSmall">{src.name} ({src.category})</Text>
+                  <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }} numberOfLines={1}>
+                    {src.feed_url}
+                  </Text>
+                </View>
+                <Switch
+                  value={src.enabled}
+                  onValueChange={v => run(() => api('PATCH', `/news/sources/${src.id}`, { value: v }))}
+                />
+              </View>
+            ))
+          ) : (
+            <EmptyState message="No news sources configured." />
+          )}
+        </Card>
       )}
     </ScreenContainer>
   );
