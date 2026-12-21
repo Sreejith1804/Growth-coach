@@ -1,0 +1,15 @@
+[Unit]
+Description=Personal Growth Coach FastAPI Backend
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/growth-coach/backend
+EnvironmentFile=/opt/growth-coach/backend/.env
+ExecStart=/opt/growth-coach/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -72,30 +72,28 @@ The app should look like a professional business product. Use a consistent dark 
 
 Update this section at the end of every working session.
 
-- Done (backend/): config, database, models and initial Alembic migration (app/core, app/models, migrations); register, login, refresh, scrypt hashing (app/api/auth.py); timer start, stop, current, sessions by date, weekly totals (app/api/time.py); priorities, mark done, nightly score, streak (app/api/plans.py); LLM interface with stub (app/services/llm.py); validation, login and register rate limit, logging, consistent errors; 6 tests passing (tests/test_app.py).
-- Done (mobile/): theme and shared components (src/theme.ts, src/components.tsx); API client with secure token storage and auto refresh (src/api.ts); Login/Register, Home, Timer, Plan screens (src/screens); bottom bar, loading, empty and error states (App.tsx). Type check only.
-- Done (voice tutor backend): app/api/tutor.py, app/services/{llm,speech,tutor}.py, conversation/turn/mistake tables, tests/test_tutor.py with mocked providers; 9 tests pass. Built before Phase 1 is finished, at the owner's request.
-- Tutor not verified: no real Groq, NIM or Kokoro call has been made. NIM_MODEL is unset.
-- Tutor not started: mobile screen, recording, voice activity detection.
-- Partly done: not yet run on a phone or emulator. PostgreSQL is configured but only SQLite has been run.
-- Not started: logout and token revocation, notifications, APK build configuration.
-- Known limits: refresh tokens cannot be revoked (no logout); rate limit is in memory, so one server process only.
-- Choices made: streak counts days with at least one priority done; a score left empty is computed from priorities; weeks run Monday to Sunday in Asia/Kolkata; re-saving priorities clears that day's score.
-- Open questions: which free NVIDIA NIM model gives the best grammar correction, and whether Kokoro runs fast enough on the chosen EC2 size.
+- Done (shared conventions & auth): `/api/v1` router prefix (`app/main.py`), `{ "error": { "code", "message" } }` error format, UTC `created_at`/`updated_at` timestamps across all models, `Asia/Kolkata` date helpers (`app/core/time_utils.py`), refresh token persistence, rotation, and `POST /api/v1/auth/logout` revocation (`app/api/auth.py`).
+- Done (backend Modules 1–9):
+  - Module 1 (`app/api/time.py`): `Activity` defaults + custom activities, one-at-a-time auto-stop with notice, 12-hour forgotten-session auto-close & flag, session edit/delete/date-range list, IST-clipped weekly totals.
+  - Module 2 (`app/api/plans.py`, `app/services/scoring.py`): optional linked `activity_id` per priority, documented 70/30 priority+time formula, manual override requiring a note, re-save `score_exists_warning` protection, plan history & streak.
+  - Module 3 (`app/api/focus.py`): skippable focus checks, keyword reason grouping, weekly summary by activity and reason.
+  - Module 4 (`app/api/tutor.py`, `app/services/{llm,speech,tutor}.py`): topic selection, conversation history & end endpoint, audio/text/confirm turns, opt-in audio storage, mistake tracking with `last_seen_at`, accent-safe prompt, mocked tests.
+  - Module 5 (`app/api/news.py`, `app/services/news.py`): RSS feed fetcher + duplicate merging, India/World ~5-item briefing cache, grounded LLM summary, read-aloud TTS endpoint, save/read flags, yesterday fallback on feed failure.
+  - Module 6 (`app/api/weekly.py`, `app/services/weekly.py`): backend-computed week-over-week stats, insufficient-data guard, grounded LLM narrative, editable next-week plan accept endpoint.
+  - Module 7 (`app/api/learning.py`, `app/services/learning.py`): fixed track rotation across 4 tracks, 31 topics/track guaranteeing 30-day no-repeat rule, daily lesson + 3-5 MCQ quiz & history.
+  - Module 8 (`app/api/money.py`): whole-paise expense storage, category budgets with 80% / 100% rule-based nudges, savings goals CRUD.
+  - Module 9 (`app/api/strengths.py`, `app/services/strengths.py`): 30-day minimum gate, activity ranking metrics, pattern-in-data explanation, monthly reflections.
+- Done (Alembic & tests): migration `c4e9a1b2d3f4_full_modules.py` verified (`upgrade head -> downgrade base -> upgrade head` on SQLite); all backend tests pass with mocked LLM/STT/RSS providers.
+- Done (mobile/): complete Expo React Native UI for all 9 modules (`src/screens/{Auth,Home,Timer,Plan,Tutor,News,Weekly,Learning,Money,Strengths,More}.tsx`), `/api/v1` client with token refresh + logout (`src/api.ts`), `expo-audio` push-to-talk recording + WAV playback (`src/audioHelper.ts`), `expo-notifications` daily/Sunday reminders (`src/notifications.ts`), `eas.json` APK config, and `app.json` Android permissions. Typecheck (`npx tsc --noEmit`) passes.
+- Done (deploy/): systemd unit (`deploy/growth-coach.service`), Caddy HTTPS proxy (`deploy/Caddyfile`), daily `pg_dump` backup script (`deploy/backup_postgres.sh`), EC2 setup script (`deploy/ec2_setup.sh`), and updated `README.md`.
+- Not verified live (requires external keys / cloud / phone): real Groq Whisper + NVIDIA NIM + Kokoro CPU speed test; PostgreSQL migration/test run on live Postgres; AWS billing alert + EC2 deployment; EAS Android APK build & end-to-end verification on a physical phone.
 
 ## 9. Next Steps
 
-Tutor first:
-- Set GROQ_API_KEY and try a real audio turn. Choose NIM_MODEL.
-- Install requirements-tts.txt, set TTS_PROVIDER=kokoro, check speed.
-- Build the mobile Voice Tutor screen (push to talk, transcript edit, feedback cards, playback, voice activity detection, error messages).
-
-Then:
-1. Run the app on the phone with Expo Go and fix what breaks.
-2. Add refresh token revocation and a logout endpoint with tests; wire signOut in the app to it.
-3. Add local notifications: morning plan, hourly while a timer runs, night review.
-4. Add APK build configuration (eas.json) and build.
-5. Run the migration and tests against PostgreSQL.
+1. Set `GROQ_API_KEY`, `NVIDIA_API_KEY`, and `NIM_MODEL` in `backend/.env` and verify one live voice tutor turn + Kokoro CPU TTS (`pip install -r requirements-tts.txt`, `TTS_PROVIDER=kokoro`).
+2. Create an AWS Billing Alert, provision an EC2 instance, run `deploy/ec2_setup.sh` with PostgreSQL, run `alembic upgrade head`, and verify `/health` over HTTPS.
+3. Build the standalone Android APK with `mobile/eas.json` pointing `EXPO_PUBLIC_API_URL` to the production HTTPS backend.
+4. Run every module's done-when check on a real Android phone.
 
 ## 10. Handoff Instructions for Any AI Tool
 
