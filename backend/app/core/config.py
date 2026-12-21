@@ -8,6 +8,13 @@ class Settings(BaseSettings):
     access_minutes: int = 15
     refresh_days: int = 30
     timezone: str = "Asia/Kolkata"
-    llm_provider: str = "stub"
+    llm_provider: str = "stub"  # comma list, tried in order: nim,groq
+    stt_provider: str = "groq"
+    tts_provider: str = "none"  # or kokoro
+    groq_api_key: str = ""
+    nvidia_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-120b"
+    nim_model: str = ""  # NIM is skipped until this and its key are set
+    stt_model: str = "whisper-large-v3-turbo"
 
 settings = Settings()

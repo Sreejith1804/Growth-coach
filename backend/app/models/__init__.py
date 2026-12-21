@@ -29,3 +29,25 @@ class DailyPlan(Base):
     score: Mapped[int | None]
     note: Mapped[str | None] = mapped_column(String(500))
     __table_args__ = (UniqueConstraint("user_id", "day"),)
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+
+class Turn(Base):
+    __tablename__ = "turns"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id"), index=True)
+    said: Mapped[str] = mapped_column(String(2000))
+    reply: Mapped[str] = mapped_column(String(2000))
+    feedback: Mapped[dict | None] = mapped_column(JSON)
+
+class Mistake(Base):
+    __tablename__ = "mistakes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    category: Mapped[str] = mapped_column(String(60))
+    example: Mapped[str] = mapped_column(String(2000))
+    count: Mapped[int]
+    __table_args__ = (UniqueConstraint("user_id", "category"),)

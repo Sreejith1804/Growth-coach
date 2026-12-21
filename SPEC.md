@@ -74,6 +74,9 @@ Update this section at the end of every working session.
 
 - Done (backend/): config, database, models and initial Alembic migration (app/core, app/models, migrations); register, login, refresh, scrypt hashing (app/api/auth.py); timer start, stop, current, sessions by date, weekly totals (app/api/time.py); priorities, mark done, nightly score, streak (app/api/plans.py); LLM interface with stub (app/services/llm.py); validation, login and register rate limit, logging, consistent errors; 6 tests passing (tests/test_app.py).
 - Done (mobile/): theme and shared components (src/theme.ts, src/components.tsx); API client with secure token storage and auto refresh (src/api.ts); Login/Register, Home, Timer, Plan screens (src/screens); bottom bar, loading, empty and error states (App.tsx). Type check only.
+- Done (voice tutor backend): app/api/tutor.py, app/services/{llm,speech,tutor}.py, conversation/turn/mistake tables, tests/test_tutor.py with mocked providers; 9 tests pass. Built before Phase 1 is finished, at the owner's request.
+- Tutor not verified: no real Groq, NIM or Kokoro call has been made. NIM_MODEL is unset.
+- Tutor not started: mobile screen, recording, voice activity detection.
 - Partly done: not yet run on a phone or emulator. PostgreSQL is configured but only SQLite has been run.
 - Not started: logout and token revocation, notifications, APK build configuration.
 - Known limits: refresh tokens cannot be revoked (no logout); rate limit is in memory, so one server process only.
@@ -82,6 +85,12 @@ Update this section at the end of every working session.
 
 ## 9. Next Steps
 
+Tutor first:
+- Set GROQ_API_KEY and try a real audio turn. Choose NIM_MODEL.
+- Install requirements-tts.txt, set TTS_PROVIDER=kokoro, check speed.
+- Build the mobile Voice Tutor screen (push to talk, transcript edit, feedback cards, playback, voice activity detection, error messages).
+
+Then:
 1. Run the app on the phone with Expo Go and fix what breaks.
 2. Add refresh token revocation and a logout endpoint with tests; wire signOut in the app to it.
 3. Add local notifications: morning plan, hourly while a timer runs, night review.

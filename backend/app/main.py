@@ -3,12 +3,12 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
-from app.api import auth, plans, time
+from app.api import auth, plans, time, tutor
 
 logging.basicConfig(level=logging.INFO, format='{"time":"%(asctime)s","level":"%(levelname)s","msg":"%(message)s"}')
 log = logging.getLogger("coach")
 app = FastAPI(title="Personal Growth Coach")
-for module in (auth, time, plans):
+for module in (auth, time, plans, tutor):
     app.include_router(module.router)
 
 def error(status: int, message: str):

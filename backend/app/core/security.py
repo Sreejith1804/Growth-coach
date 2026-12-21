@@ -38,10 +38,14 @@ def current_user(cred: HTTPAuthorizationCredentials | None = Depends(bearer)) ->
 
 _hits: dict[str, list[float]] = defaultdict(list)
 
-def rate_limit(request: Request):
-    """5 attempts a minute per client. In memory, so it assumes one server process."""
-    key, now = f"{request.client.host}:{request.url.path}", time.monotonic()
-    _hits[key] = [t for t in _hits[key] if now - t < 60]
-    if len(_hits[key]) >= 5:
-        raise HTTPException(429, "Too many attempts, try again in a minute")
-    _hits[key].append(now)
+def limiter(limit: int):
+    """Attempts per minute per client and route. In memory: one server process only."""
+    def check(request: Request):
+        key, now = f"{request.client.host}:{request.scope['route'].path}", time.monotonic()
+        _hits[key] = [t for t in _hits[key] if now - t < 60]
+        if len(_hits[key]) >= limit:
+            raise HTTPException(429, "Too many attempts, try again in a minute")
+        _hits[key].append(now)
+    return check
+
+rate_limit = limiter(5)

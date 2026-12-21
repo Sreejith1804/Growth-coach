@@ -9,3 +9,4 @@ psycopg[binary]
 tzdata
 httpx
 pytest
+python-multipart
